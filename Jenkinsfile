@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        PATH = "C:\\Users\\GOVIND KNT\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
+        PATH = "C:\\Users\\GOVIND KNT\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;C:\\Terraform;${env.PATH}"
     }
 
     stages {
@@ -16,10 +16,17 @@ pipeline {
                 bat 'docker build -t todo-jenkins .'
             }
         }
-        stage('Run Container') {
+        stage('Deploy to AWS') {
+            environment {
+                AWS_ACCESS_KEY_ID     = credentials('aws-access-key')
+                AWS_SECRET_ACCESS_KEY = credentials('aws-secret-key')
+                AWS_DEFAULT_REGION    = 'ap-south-1'
+            }
             steps {
-                bat 'docker rm -f todo-jenkins-app || exit /b 0'
-                bat 'docker run -d -p 9002:5000 --name todo-jenkins-app todo-jenkins'
+                dir('terraform') {
+                    bat 'terraform init'
+                    bat 'terraform apply -auto-approve'
+                }
             }
         }
     }
